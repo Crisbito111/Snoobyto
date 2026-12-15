@@ -12,30 +12,40 @@
 // Cambia a 'true' si quieres fondo blanco y trazos negros (estilo viñeta)
 const bool INVERT_COLORS = false;
 
-// Cambia a 'false' si quieres elegir tú la cara por Monitor Serial (0 a 5)
+// Cambia a 'false' si quieres elegir tú la emoción por Monitor Serial (0 a 6)
 bool autoCycleFaces = true;
 const unsigned long FACE_DURATION_MS = 3200;
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
-enum SnoopyFace {
-  FACE_CURIOUS_BROW = 0, // cara 0: ceja derecha alta, ojos inclinados
-  FACE_UNDER_ARCH   = 1, // cara 1: arcos altos con ojos pegados debajo
-  FACE_SOFT_CHEEKS  = 2, // cara 2: ojos centrados con curvas laterales
-  FACE_SMILE_LINES  = 3, // cara 3: contorno, ojos y mejillas
-  FACE_SIDE_PEEK    = 4, // cara 4: gesto ladeado / de reojo
-  FACE_LOW_ANGLE    = 5, // cara 5: vista baja con borde superior y ojos pequeños
-  FACE_COUNT
+enum SnoopyEmotion {
+  EMOCION_COQUETO = 0,
+  EMOCION_ENOJADO = 1,
+  EMOCION_ASUSTADO = 2,
+  EMOCION_TRISTE = 3,
+  EMOCION_ENAMORADO = 4,
+  EMOCION_ALEGRE = 5,
+  EMOCION_DURMIENDO = 6,
+  EMOCION_COUNT
 };
 
-int currentFace = FACE_CURIOUS_BROW;
-unsigned long lastFaceSwitchMs = 0;
+const char* EMOTION_NAMES[EMOCION_COUNT] = {
+  "COQUETO",
+  "ENOJADO",
+  "ASUSTADO",
+  "TRISTE",
+  "ENAMORADO",
+  "ALEGRE",
+  "DURMIENDO"
+};
+
+int currentEmotion = EMOCION_COQUETO;
+unsigned long lastSwitchMs = 0;
 unsigned long lastDrawMs = 0;
 
 uint16_t fg() { return INVERT_COLORS ? SSD1306_BLACK : SSD1306_WHITE; }
 uint16_t bg() { return INVERT_COLORS ? SSD1306_WHITE : SSD1306_BLACK; }
 
-// Dibuja un óvalo relleno
 void fillOval(int cx, int cy, int rx, int ry, uint16_t color) {
   for (int y = -ry; y <= ry; y++) {
     float normY = (float)y / (float)ry;
@@ -46,7 +56,19 @@ void fillOval(int cx, int cy, int rx, int ry, uint16_t color) {
   }
 }
 
-// Dibuja un trazo curvo grueso entre dos ángulos (0° = derecha, 90° = arriba, 180° = izquierda, 270° = abajo)
+void drawHeart(int cx, int cy, int size, uint16_t color) {
+  // Corazón compacto y limpio para el estado ENAMORADO
+  int r = max(2, size / 3);
+  fillOval(cx - r, cy - r / 2, r, r, color);
+  fillOval(cx + r, cy - r / 2, r, r, color);
+  display.fillTriangle(
+    cx - r * 2, cy - r / 3,
+    cx + r * 2, cy - r / 3,
+    cx, cy + size,
+    color
+  );
+}
+
 void drawCurveArc(int cx, int cy, int rx, int ry, int startDeg, int endDeg, int thick = 2) {
   uint16_t c = fg();
   int step = (endDeg >= startDeg) ? 8 : -8;
@@ -68,76 +90,129 @@ void drawCurveArc(int cx, int cy, int rx, int ry, int startDeg, int endDeg, int 
   }
 }
 
-void drawSnoopyFace(int faceId, int dx, int dy) {
+void drawThickLine(int x0, int y0, int x1, int y1, int thick = 2) {
+  uint16_t c = fg();
+  for (int i = 0; i < thick; i++) {
+    display.drawLine(x0, y0 + i, x1, y1 + i, c);
+  }
+}
+
+void setSnoobyEmotion(SnoopyEmotion emotion, bool lockManual = true) {
+  currentEmotion = (int)emotion;
+  if (lockManual) {
+    autoCycleFaces = false;
+  }
+  lastSwitchMs = millis();
+  Serial.print("Emocion activa: ");
+  Serial.print(currentEmotion);
+  Serial.print(" - ");
+  Serial.println(EMOTION_NAMES[currentEmotion]);
+}
+
+void drawSnoobyEmotion(int emotionId, int dx, int dy, unsigned long now) {
   uint16_t c = fg();
 
-  switch (faceId) {
-    case FACE_CURIOUS_BROW: {
-      // Cejas y ojos expandidos horizontalmente para aprovechar más ancho
-      drawCurveArc(30 + dx, 17 + dy, 16, 6, 165, 25, 2);
-      drawCurveArc(92 + dx, 15 + dy, 20, 10, 155, -25, 2);
+  switch (emotionId) {
+    case EMOCION_COQUETO: {
+      // Trazo alto, ojo ovalado a la derecha y líneas inclinadas a la izquierda
+      drawThickLine(64 + dx, 8 + dy, 62 + dx, 24 + dy, 3);
+      drawCurveArc(58 + dx, 12 + dy, 12, 6, 130, 35, 2);
 
-      fillOval(36 + dx, 38 + dy, 9, 10, c);
-      fillOval(78 + dx, 39 + dy, 9, 11, c);
+      fillOval(76 + dx, 36 + dy, 7, 10, c);
+      drawCurveArc(76 + dx, 33 + dy, 9, 8, 125, 10, 2);
+
+      drawThickLine(36 + dx, 31 + dy, 54 + dx, 37 + dy, 3);
+      drawThickLine(38 + dx, 45 + dy, 56 + dx, 38 + dy, 3);
+      drawThickLine(48 + dx, 55 + dy, 57 + dx, 40 + dy, 3);
       break;
     }
 
-    case FACE_UNDER_ARCH: {
-      // Arcos anchos con ojos ubicados debajo
-      drawCurveArc(34 + dx, 24 + dy, 16, 11, 175, 5, 2);
-      drawCurveArc(84 + dx, 22 + dy, 18, 13, 175, 5, 2);
+    case EMOCION_ENOJADO: {
+      int jitter = ((now / 110) % 2 == 0) ? 0 : 1;
+      // Ceja arqueada alta, ojo ovalado con arco inferior y trazo izquierdo
+      drawCurveArc(74 + dx, 16 + dy + jitter, 20, 12, 165, 10, 3);
+      drawCurveArc(74 + dx, 35 + dy, 12, 14, 150, -30, 2);
+      fillOval(77 + dx, 37 + dy, 6, 8, c);
+      drawCurveArc(75 + dx, 48 + dy, 14, 7, 200, 345, 2);
 
-      fillOval(40 + dx, 31 + dy, 8, 8, c);
-      fillOval(90 + dx, 33 + dy, 8, 9, c);
+      drawCurveArc(44 + dx, 30 + dy, 10, 8, 170, 20, 2);
+      drawThickLine(38 + dx, 26 + dy, 43 + dx, 35 + dy, 2);
+      drawThickLine(48 + dx, 25 + dy, 46 + dx, 34 + dy, 2);
       break;
     }
 
-    case FACE_SOFT_CHEEKS: {
-      // Cejas amplias, curvas laterales cerca de los bordes y ojos más espaciados
-      drawCurveArc(34 + dx, 14 + dy, 22, 7, 170, 35, 2);
-      drawCurveArc(94 + dx, 14 + dy, 22, 7, 145, 10, 2);
+    case EMOCION_ASUSTADO: {
+      int pulse = ((now / 120) % 2 == 0) ? -1 : 1;
+      // Cejas abiertas arriba, dos óvalos centrados, curvas de contorno y rayitas laterales
+      drawThickLine(44 + dx, 22 + dy + pulse, 58 + dx, 10 + dy + pulse, 3);
+      drawThickLine(68 + dx, 10 + dy + pulse, 86 + dx, 21 + dy + pulse, 3);
 
-      drawCurveArc(14 + dx, 34 + dy, 10, 14, 130, 220, 2);
-      drawCurveArc(114 + dx, 34 + dy, 10, 14, -40, 50, 2);
+      drawCurveArc(46 + dx, 35 + dy, 16, 15, 115, 250, 2);
+      drawCurveArc(80 + dx, 35 + dy, 18, 16, -50, 115, 2);
 
-      fillOval(44 + dx, 35 + dy, 8, 9, c);
-      fillOval(84 + dx, 35 + dy, 8, 9, c);
+      fillOval(50 + dx, 39 + dy, 6, 7, c);
+      fillOval(72 + dx, 39 + dy, 6, 8, c);
+
+      drawCurveArc(22 + dx, 38 + dy, 7, 11, 140, 225, 2);
+      drawCurveArc(106 + dx, 38 + dy, 7, 11, -45, 40, 2);
       break;
     }
 
-    case FACE_SMILE_LINES: {
-      // Contorno superior más ancho, ojos con mayor separación y mejillas cerca de los lados
-      drawCurveArc(64 + dx, 32 + dy, 52, 25, 158, 22, 2);
-      drawCurveArc(44 + dx, 33 + dy, 20, 16, 165, 65, 2);
-      drawCurveArc(78 + dx, 34 + dy, 22, 18, 135, 15, 2);
+    case EMOCION_TRISTE: {
+      // Cejas caídas al centro, óvalos pequeños y curvas laterales
+      drawCurveArc(54 + dx, 16 + dy, 14, 8, 155, 45, 3);
+      drawCurveArc(76 + dx, 16 + dy, 14, 8, 135, 25, 3);
 
-      fillOval(46 + dx, 38 + dy, 7, 8, c);
-      fillOval(76 + dx, 39 + dy, 7, 9, c);
+      fillOval(48 + dx, 40 + dy, 6, 7, c);
+      fillOval(76 + dx, 40 + dy, 6, 7, c);
 
-      drawCurveArc(16 + dx, 37 + dy, 6, 10, 135, 225, 2);
-      drawCurveArc(112 + dx, 37 + dy, 6, 10, -45, 45, 2);
+      drawCurveArc(24 + dx, 38 + dy, 8, 12, 140, 220, 3);
+      drawCurveArc(104 + dx, 38 + dy, 8, 12, -40, 40, 3);
       break;
     }
 
-    case FACE_SIDE_PEEK: {
-      // Gestos más amplios a izquierda y derecha
-      drawCurveArc(34 + dx, 34 + dy, 18, 7, 150, 35, 2);
-      drawCurveArc(32 + dx, 44 + dy, 16, 6, 160, 30, 2);
+    case EMOCION_ENAMORADO: {
+      int beat = (int)roundf(sinf(now / 190.0f) * 1.5f);
+      // Cejas finas arriba, arcos envolventes, dos corazones y rayitas laterales
+      drawCurveArc(48 + dx, 14 + dy, 12, 4, 165, 25, 2);
+      drawCurveArc(78 + dx, 14 + dy, 12, 4, 155, 15, 2);
 
-      fillOval(82 + dx, 34 + dy, 8, 10, c);
-      drawCurveArc(88 + dx, 25 + dy, 22, 13, 140, 25, 2);
+      drawCurveArc(44 + dx, 34 + dy, 18, 17, 115, 245, 2);
+      drawCurveArc(82 + dx, 34 + dy, 20, 18, -55, 120, 2);
+
+      drawHeart(50 + dx, 37 + dy + beat, 8, c);
+      drawHeart(76 + dx, 38 + dy + beat, 8, c);
+
+      drawCurveArc(20 + dx, 36 + dy, 7, 11, 140, 220, 2);
+      drawCurveArc(108 + dx, 38 + dy, 7, 11, -40, 40, 2);
       break;
     }
 
-    case FACE_LOW_ANGLE:
+    case EMOCION_ALEGRE: {
+      int bounce = (int)roundf(fabsf(sinf(now / 210.0f)) * -2.5f);
+      // Cejas curvas arriba y dos arcos con óvalos marcados
+      drawCurveArc(44 + dx, 15 + dy + bounce, 10, 5, 165, 25, 3);
+      drawCurveArc(78 + dx, 14 + dy + bounce, 12, 5, 165, 20, 3);
+
+      drawCurveArc(42 + dx, 34 + dy + bounce, 14, 13, 175, 10, 3);
+      fillOval(47 + dx, 39 + dy + bounce, 7, 8, c);
+
+      drawCurveArc(78 + dx, 34 + dy + bounce, 15, 14, 175, 10, 3);
+      fillOval(83 + dx, 40 + dy + bounce, 7, 9, c);
+      break;
+    }
+
+    case EMOCION_DURMIENDO:
     default: {
-      // Borde superior ancho y ojos más separados
-      drawCurveArc(64 + dx, 25 + dy, 56, 13, 185, -5, 3);
-      drawCurveArc(16 + dx, 36 + dy, 10, 13, 135, 225, 2);
-      drawCurveArc(112 + dx, 34 + dy, 10, 11, -35, 45, 2);
+      // Trazo superior, z inclinada arriba y ojos cerrados horizontales
+      drawCurveArc(52 + dx, 20 + dy, 8, 4, 160, 30, 2);
 
-      fillOval(44 + dx, 41 + dy, 8, 8, c);
-      fillOval(80 + dx, 39 + dy, 8, 9, c);
+      drawThickLine(62 + dx, 9 + dy, 74 + dx, 12 + dy, 2);
+      drawThickLine(74 + dx, 12 + dy, 63 + dx, 22 + dy, 2);
+      drawThickLine(63 + dx, 22 + dy, 78 + dx, 24 + dy, 2);
+
+      drawCurveArc(46 + dx, 39 + dy, 14, 3, 195, 345, 3);
+      drawCurveArc(82 + dx, 39 + dy, 15, 3, 195, 345, 3);
       break;
     }
   }
@@ -152,9 +227,10 @@ void setup() {
     Serial.println("No se encontro la OLED en 0x3C. Revisa SDA=21, SCL=22 o direccion 0x3D.");
   }
 
-  Serial.println("=== Prueba de caras Snoopy (sin Gemini) ===");
-  Serial.println("Envia 0..5 para fijar una cara, o 'a' para ciclo automatico.");
-  lastFaceSwitchMs = millis();
+  Serial.println("=== Prueba de 7 emociones de Snoobyto (sin Gemini) ===");
+  Serial.println("0: COQUETO | 1: ENOJADO | 2: ASUSTADO | 3: TRISTE");
+  Serial.println("4: ENAMORADO | 5: ALEGRE | 6: DURMIENDO | 'a': ciclo automatico");
+  lastSwitchMs = millis();
 }
 
 void loop() {
@@ -162,32 +238,29 @@ void loop() {
 
   while (Serial.available() > 0) {
     char ch = (char)Serial.read();
-    if (ch >= '0' && ch <= '5') {
-      currentFace = ch - '0';
-      autoCycleFaces = false;
-      Serial.print("Mostrando cara #");
-      Serial.println(currentFace);
+    if (ch >= '0' && ch <= '6') {
+      setSnoobyEmotion((SnoopyEmotion)(ch - '0'), true);
     } else if (ch == 'a' || ch == 'A') {
       autoCycleFaces = true;
-      lastFaceSwitchMs = now;
+      lastSwitchMs = now;
       Serial.println("Ciclo automatico activado.");
     }
   }
 
-  if (autoCycleFaces && (now - lastFaceSwitchMs >= FACE_DURATION_MS)) {
-    lastFaceSwitchMs = now;
-    currentFace = (currentFace + 1) % FACE_COUNT;
+  if (autoCycleFaces && (now - lastSwitchMs >= FACE_DURATION_MS)) {
+    lastSwitchMs = now;
+    currentEmotion = (currentEmotion + 1) % EMOCION_COUNT;
   }
 
   if (now - lastDrawMs >= 65) {
     lastDrawMs = now;
 
-    // Movimiento continuo sutil para que nunca quede congelada
+    // Movimiento continuo sutil para que nunca quede estática
     int dx = (int)roundf(sinf(now / 520.0f) * 2.0f);
     int dy = (int)roundf(cosf(now / 380.0f) * 1.5f);
 
     display.fillScreen(bg());
-    drawSnoopyFace(currentFace, dx, dy);
+    drawSnoobyEmotion(currentEmotion, dx, dy, now);
     display.display();
   }
 }
