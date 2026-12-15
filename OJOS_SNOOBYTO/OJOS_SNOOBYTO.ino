@@ -19,12 +19,12 @@ const unsigned long FACE_DURATION_MS = 3200;
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
 enum SnoopyFace {
-  FACE_CURIOUS_BROW = 0, // img 1: ceja derecha alta, ojos inclinados
-  FACE_UNDER_ARCH   = 1, // img 2: arcos altos con ojos pegados debajo
-  FACE_SOFT_CHEEKS  = 2, // img 3: ojos pequeños centrados con curvas laterales
-  FACE_SMILE_LINES  = 3, // img 4: ojos ligeramente inclinados + líneas expresivas
-  FACE_SIDE_PEEK    = 4, // img 5: gesto ladeado / de reojo
-  FACE_LOW_ANGLE    = 5, // img 6: vista baja bajo la ceja/borde con ojos pequeños
+  FACE_CURIOUS_BROW = 0, // cara 0: ceja derecha alta, ojos inclinados
+  FACE_UNDER_ARCH   = 1, // cara 1: arcos altos con ojos pegados debajo
+  FACE_SOFT_CHEEKS  = 2, // cara 2: ojos centrados con curvas laterales
+  FACE_SMILE_LINES  = 3, // cara 3: nueva cara de referencia con contorno, ojos y mejillas
+  FACE_SIDE_PEEK    = 4, // cara 4: gesto ladeado / de reojo
+  FACE_LOW_ANGLE    = 5, // cara 5: vista baja con borde superior y ojos pequeños
   FACE_COUNT
 };
 
@@ -35,7 +35,7 @@ unsigned long lastDrawMs = 0;
 uint16_t fg() { return INVERT_COLORS ? SSD1306_BLACK : SSD1306_WHITE; }
 uint16_t bg() { return INVERT_COLORS ? SSD1306_WHITE : SSD1306_BLACK; }
 
-// Dibuja un óvalo relleno (aproximado con polígonos/elipse)
+// Dibuja un óvalo relleno
 void fillOval(int cx, int cy, int rx, int ry, uint16_t color) {
   for (int y = -ry; y <= ry; y++) {
     float normY = (float)y / (float)ry;
@@ -46,7 +46,7 @@ void fillOval(int cx, int cy, int rx, int ry, uint16_t color) {
   }
 }
 
-// Dibuja un trazo curvo grueso entre dos ángulos (en grados)
+// Dibuja un trazo curvo grueso entre dos ángulos (0° = derecha, 90° = arriba, 180° = izquierda, 270° = abajo)
 void drawCurveArc(int cx, int cy, int rx, int ry, int startDeg, int endDeg, int thick = 2) {
   uint16_t c = fg();
   int step = (endDeg >= startDeg) ? 8 : -8;
@@ -73,18 +73,15 @@ void drawSnoopyFace(int faceId, int dx, int dy) {
 
   switch (faceId) {
     case FACE_CURIOUS_BROW: {
-      // Ceja izquierda corta y suave; ceja derecha más alta y curvada hacia abajo
       drawCurveArc(42 + dx, 18 + dy, 9, 5, 165, 25, 2);
       drawCurveArc(84 + dx, 16 + dy, 12, 9, 155, -25, 2);
 
-      // Dos óvalos ligeramente inclinados
       fillOval(45 + dx, 38 + dy, 6, 8, c);
       fillOval(72 + dx, 39 + dy, 6, 9, c);
       break;
     }
 
     case FACE_UNDER_ARCH: {
-      // Dos arcos pronunciados con los ojos ubicados justo debajo
       drawCurveArc(46 + dx, 24 + dy, 9, 10, 175, 5, 2);
       drawCurveArc(76 + dx, 22 + dy, 10, 12, 175, 5, 2);
 
@@ -94,7 +91,6 @@ void drawSnoopyFace(int faceId, int dx, int dy) {
     }
 
     case FACE_SOFT_CHEEKS: {
-      // Cejas superiores arqueadas + curvas laterales + óvalos pequeños
       drawCurveArc(45 + dx, 14 + dy, 14, 6, 170, 35, 2);
       drawCurveArc(83 + dx, 14 + dy, 14, 6, 145, 10, 2);
 
@@ -107,21 +103,22 @@ void drawSnoopyFace(int faceId, int dx, int dy) {
     }
 
     case FACE_SMILE_LINES: {
-      // Ojos un poco inclinados hacia adentro + líneas expresivas alrededor
-      drawCurveArc(44 + dx, 28 + dy, 12, 13, 125, 225, 2);
-      drawCurveArc(86 + dx, 24 + dy, 14, 14, 150, -35, 2);
+      // Contorno superior de la cabeza y párpado/ceja arqueada de Snoopy
+      drawCurveArc(64 + dx, 32 + dy, 34, 24, 155, 15, 2);
+      drawCurveArc(54 + dx, 33 + dy, 14, 15, 165, 65, 2);
+      drawCurveArc(72 + dx, 34 + dy, 15, 17, 135, 15, 2);
 
-      fillOval(56 + dx, 32 + dy, 5, 7, c);
-      fillOval(72 + dx, 31 + dy, 5, 8, c);
+      // Dos óvalos compactos ligeramente inclinados
+      fillOval(54 + dx, 38 + dy, 4, 6, c);
+      fillOval(68 + dx, 39 + dy, 4, 7, c);
 
-      // Pequeñas curvas abajo/afuera
-      drawCurveArc(48 + dx, 46 + dy, 7, 4, 210, 320, 2);
-      drawCurveArc(76 + dx, 46 + dy, 8, 5, 210, 330, 2);
+      // Líneas cortas laterales (mejillas/pómulos)
+      drawCurveArc(36 + dx, 37 + dy, 4, 8, 135, 225, 2);
+      drawCurveArc(90 + dx, 37 + dy, 4, 8, -45, 45, 2);
       break;
     }
 
     case FACE_SIDE_PEEK: {
-      // Expresión ladeada / de reojo
       drawCurveArc(46 + dx, 34 + dy, 10, 6, 150, 35, 2);
       drawCurveArc(44 + dx, 43 + dy, 9, 5, 160, 30, 2);
 
@@ -132,7 +129,6 @@ void drawSnoopyFace(int faceId, int dx, int dy) {
 
     case FACE_LOW_ANGLE:
     default: {
-      // Vista baja con borde/ceja superior y dos óvalos pequeños
       drawCurveArc(64 + dx, 26 + dy, 38, 12, 185, -5, 3);
       drawCurveArc(36 + dx, 36 + dy, 8, 11, 135, 225, 2);
       drawCurveArc(88 + dx, 34 + dy, 7, 9, -35, 45, 2);
