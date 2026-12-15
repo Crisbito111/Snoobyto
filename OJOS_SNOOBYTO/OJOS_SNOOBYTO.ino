@@ -22,7 +22,7 @@ enum SnoopyFace {
   FACE_CURIOUS_BROW = 0, // cara 0: ceja derecha alta, ojos inclinados
   FACE_UNDER_ARCH   = 1, // cara 1: arcos altos con ojos pegados debajo
   FACE_SOFT_CHEEKS  = 2, // cara 2: ojos centrados con curvas laterales
-  FACE_SMILE_LINES  = 3, // cara 3: nueva cara de referencia con contorno, ojos y mejillas
+  FACE_SMILE_LINES  = 3, // cara 3: contorno, ojos y mejillas
   FACE_SIDE_PEEK    = 4, // cara 4: gesto ladeado / de reojo
   FACE_LOW_ANGLE    = 5, // cara 5: vista baja con borde superior y ojos pequeños
   FACE_COUNT
@@ -73,68 +73,71 @@ void drawSnoopyFace(int faceId, int dx, int dy) {
 
   switch (faceId) {
     case FACE_CURIOUS_BROW: {
-      drawCurveArc(42 + dx, 18 + dy, 9, 5, 165, 25, 2);
-      drawCurveArc(84 + dx, 16 + dy, 12, 9, 155, -25, 2);
+      // Cejas y ojos expandidos horizontalmente para aprovechar más ancho
+      drawCurveArc(30 + dx, 17 + dy, 16, 6, 165, 25, 2);
+      drawCurveArc(92 + dx, 15 + dy, 20, 10, 155, -25, 2);
 
-      fillOval(45 + dx, 38 + dy, 6, 8, c);
-      fillOval(72 + dx, 39 + dy, 6, 9, c);
+      fillOval(36 + dx, 38 + dy, 9, 10, c);
+      fillOval(78 + dx, 39 + dy, 9, 11, c);
       break;
     }
 
     case FACE_UNDER_ARCH: {
-      drawCurveArc(46 + dx, 24 + dy, 9, 10, 175, 5, 2);
-      drawCurveArc(76 + dx, 22 + dy, 10, 12, 175, 5, 2);
+      // Arcos anchos con ojos ubicados debajo
+      drawCurveArc(34 + dx, 24 + dy, 16, 11, 175, 5, 2);
+      drawCurveArc(84 + dx, 22 + dy, 18, 13, 175, 5, 2);
 
-      fillOval(50 + dx, 31 + dy, 5, 6, c);
-      fillOval(81 + dx, 33 + dy, 5, 7, c);
+      fillOval(40 + dx, 31 + dy, 8, 8, c);
+      fillOval(90 + dx, 33 + dy, 8, 9, c);
       break;
     }
 
     case FACE_SOFT_CHEEKS: {
-      drawCurveArc(45 + dx, 14 + dy, 14, 6, 170, 35, 2);
-      drawCurveArc(83 + dx, 14 + dy, 14, 6, 145, 10, 2);
+      // Cejas amplias, curvas laterales cerca de los bordes y ojos más espaciados
+      drawCurveArc(34 + dx, 14 + dy, 22, 7, 170, 35, 2);
+      drawCurveArc(94 + dx, 14 + dy, 22, 7, 145, 10, 2);
 
-      drawCurveArc(30 + dx, 34 + dy, 8, 12, 130, 220, 2);
-      drawCurveArc(98 + dx, 34 + dy, 8, 12, -40, 50, 2);
+      drawCurveArc(14 + dx, 34 + dy, 10, 14, 130, 220, 2);
+      drawCurveArc(114 + dx, 34 + dy, 10, 14, -40, 50, 2);
 
-      fillOval(52 + dx, 35 + dy, 5, 7, c);
-      fillOval(76 + dx, 35 + dy, 5, 7, c);
+      fillOval(44 + dx, 35 + dy, 8, 9, c);
+      fillOval(84 + dx, 35 + dy, 8, 9, c);
       break;
     }
 
     case FACE_SMILE_LINES: {
-      // Contorno superior de la cabeza y párpado/ceja arqueada de Snoopy
-      drawCurveArc(64 + dx, 32 + dy, 34, 24, 155, 15, 2);
-      drawCurveArc(54 + dx, 33 + dy, 14, 15, 165, 65, 2);
-      drawCurveArc(72 + dx, 34 + dy, 15, 17, 135, 15, 2);
+      // Contorno superior más ancho, ojos con mayor separación y mejillas cerca de los lados
+      drawCurveArc(64 + dx, 32 + dy, 52, 25, 158, 22, 2);
+      drawCurveArc(44 + dx, 33 + dy, 20, 16, 165, 65, 2);
+      drawCurveArc(78 + dx, 34 + dy, 22, 18, 135, 15, 2);
 
-      // Dos óvalos compactos ligeramente inclinados
-      fillOval(54 + dx, 38 + dy, 4, 6, c);
-      fillOval(68 + dx, 39 + dy, 4, 7, c);
+      fillOval(46 + dx, 38 + dy, 7, 8, c);
+      fillOval(76 + dx, 39 + dy, 7, 9, c);
 
-      // Líneas cortas laterales (mejillas/pómulos)
-      drawCurveArc(36 + dx, 37 + dy, 4, 8, 135, 225, 2);
-      drawCurveArc(90 + dx, 37 + dy, 4, 8, -45, 45, 2);
+      drawCurveArc(16 + dx, 37 + dy, 6, 10, 135, 225, 2);
+      drawCurveArc(112 + dx, 37 + dy, 6, 10, -45, 45, 2);
       break;
     }
 
     case FACE_SIDE_PEEK: {
-      drawCurveArc(46 + dx, 34 + dy, 10, 6, 150, 35, 2);
-      drawCurveArc(44 + dx, 43 + dy, 9, 5, 160, 30, 2);
+      // Gestos más amplios a izquierda y derecha
+      drawCurveArc(34 + dx, 34 + dy, 18, 7, 150, 35, 2);
+      drawCurveArc(32 + dx, 44 + dy, 16, 6, 160, 30, 2);
 
-      fillOval(72 + dx, 34 + dy, 5, 8, c);
-      drawCurveArc(76 + dx, 26 + dy, 14, 12, 140, 25, 2);
+      fillOval(82 + dx, 34 + dy, 8, 10, c);
+      drawCurveArc(88 + dx, 25 + dy, 22, 13, 140, 25, 2);
       break;
     }
 
     case FACE_LOW_ANGLE:
     default: {
-      drawCurveArc(64 + dx, 26 + dy, 38, 12, 185, -5, 3);
-      drawCurveArc(36 + dx, 36 + dy, 8, 11, 135, 225, 2);
-      drawCurveArc(88 + dx, 34 + dy, 7, 9, -35, 45, 2);
+      // Borde superior ancho y ojos más separados
+      drawCurveArc(64 + dx, 25 + dy, 56, 13, 185, -5, 3);
+      drawCurveArc(16 + dx, 36 + dy, 10, 13, 135, 225, 2);
+      drawCurveArc(112 + dx, 34 + dy, 10, 11, -35, 45, 2);
 
-      fillOval(52 + dx, 41 + dy, 5, 6, c);
-      fillOval(72 + dx, 39 + dy, 5, 7, c);
+      fillOval(44 + dx, 41 + dy, 8, 8, c);
+      fillOval(80 + dx, 39 + dy, 8, 9, c);
       break;
     }
   }
